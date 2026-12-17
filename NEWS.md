@@ -1,3 +1,17 @@
+## `orthologr` version 0.4.4
+
+### New Function
+
+- `mmseqs()`, `mmseqs_best()`, `mmseqs_rec()` and `set_mmseqs()` add MMseqs2 (`mmseqs easy-search`) as a third aligner next to DIAMOND2 and BLAST. The hit table has the same columns as `diamond()`. Protein (default) and nucleotide (`search_type = "nucleotide"`) searches are supported. The sensitivity mode defaults to `"fast"` (`-s 4`), also accepts `"faster"` (`-s 1`), `"default"` (`-s 5.7`), `"sensitive"` (`-s 7.5`) or a number, and is explained in a message during the run.
+- `mmseqs_install()` downloads the pre-compiled MMseqs2 binary matching the user's operating system into the R user cache (macOS, Linux x86_64 with AVX2/SSE4.1/SSE2, Linux arm64, Windows (untested)). `mmseqs_path()` reports which executable is used.
+- `mmseqs_cluster()` clusters protein or nucleotide sequences with `mmseqs easy-cluster` (cascaded) or `mmseqs easy-linclust` (`algorithm = "linclust"`, linear time). Bidirectional coverage (`--cov-mode 0`, `-c 0.8`) is used by default. `mmseqs_cluster_realign()` and `mmseqs_cluster_annotate()` are the MMseqs2 counterparts of `deepclust_realign()` and `deepclust_annotate()`.
+- `orthologs()` is updated so that it supports the methods `"MMSEQS_RBH"` and `"MMSEQS_BH"` and the arguments `search_type` and `mmseqs_params`. `dNdS()` and `divergence_stratigraphy()` accept `aligner = "mmseqs"`.
+- `dNdS()` passes all arguments through `orthologs()` (not `diamond_best()` etc.) in order to streamline the MMseqs2 integration.
+
+### Miscellaneous
+
+- Unit tests for all MMseqs2 functions and the MMseqs2 methods of `orthologs()`, `dNdS()` and `divergence_stratigraphy()` have been added.
+
 ## `orthologr` version 0.4.3
 
 ### New Function
