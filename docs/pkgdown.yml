@@ -1,5 +1,5 @@
-pandoc: 3.8.3
-pkgdown: 2.2.0
+pandoc: '3.10'
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   blast: blast.html
@@ -11,7 +11,4 @@ articles:
   orthology_inference: orthology_inference.html
   sequence_alignments: sequence_alignments.html
   setup_windows: setup_windows.html
-last_built: 2026-10-19T11:25Z
-urls:
-  reference: https://drostlab.github.io/orthologr/reference
-  article: https://drostlab.github.io/orthologr/articles
+last_built: 2026-12-17T15:09Z
