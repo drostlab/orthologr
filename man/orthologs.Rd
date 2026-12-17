@@ -21,7 +21,9 @@ orthologs(
   diamond_params = NULL,
   comp_cores = 1,
   quiet = FALSE,
-  clean_folders = FALSE
+  clean_folders = FALSE,
+  mmseqs_params = NULL,
+  search_type = "protein"
 )
 }
 \arguments{
@@ -46,15 +48,19 @@ Available methods:
 \itemize{
   \item \code{"DIAMOND_RBH"}: DIAMOND2 reciprocal best hit (default; fast, recommended)
   \item \code{"DIAMOND_BH"}: DIAMOND2 best hit
+  \item \code{"MMSEQS_RBH"}: MMseqs2 reciprocal best hit
+  \item \code{"MMSEQS_BH"}: MMseqs2 best hit
   \item \code{"RBH"}: BLAST reciprocal best hit
   \item \code{"BH"}: BLAST best hit
   \item \code{"Orthofinder2"}: OrthoFinder2 (currently under development)
 }}
 
-\item{sensitivity_mode}{a character string specifying the DIAMOND2 sensitivity level.
-Only used when \code{ortho_detection} is \code{"DIAMOND_RBH"} or \code{"DIAMOND_BH"}.
-Options: \code{"faster"}, \code{"fast"} (default), \code{"mid-sensitive"},
-\code{"sensitive"}, \code{"more-sensitive"}, \code{"very-sensitive"}, \code{"ultra-sensitive"}.}
+\item{sensitivity_mode}{a character string specifying the DIAMOND2 or MMseqs2 sensitivity level.
+Only used when \code{ortho_detection} is \code{"DIAMOND_RBH"}, \code{"DIAMOND_BH"}, \code{"MMSEQS_RBH"} or \code{"MMSEQS_BH"}.
+DIAMOND2 options: \code{"faster"}, \code{"fast"} (default), \code{"mid-sensitive"},
+\code{"sensitive"}, \code{"more-sensitive"}, \code{"very-sensitive"}, \code{"ultra-sensitive"}.
+MMseqs2 options: \code{"faster"} (\code{-s 1}), \code{"fast"} (\code{-s 4}, default), \code{"default"} (\code{-s 5.7}),
+\code{"sensitive"} (\code{-s 7.5}), or a number between 1 and 9 passed to \code{-s}.}
 
 \item{max.target.seqs}{a numeric value specifying the number of aligned sequences to keep (DIAMOND2 and BLAST).
 Default is \code{10000}.}
@@ -64,7 +70,8 @@ be removed from the input \code{file}. Default is \code{FALSE}.}
 
 \item{cdd.path}{currently unused; reserved for future use.}
 
-\item{path}{a character string specifying the path to the orthology inference tool executable.}
+\item{path}{a character string specifying the path to the orthology inference tool executable
+(DIAMOND2, MMseqs2 or BLAST).}
 
 \item{add_params}{a character string specifying additional parameters passed to the orthology inference tool.
 For DIAMOND2 methods, use \code{diamond_params} instead. Default is \code{NULL}.}
@@ -79,6 +86,13 @@ Default is \code{NULL}.}
 
 \item{clean_folders}{a boolean value specifying whether all internal folders storing the output of used programs
 shall be removed. Default is \code{clean_folders} = \code{FALSE}.}
+
+\item{mmseqs_params}{a character string specifying additional parameters passed to MMseqs2.
+Only used when \code{ortho_detection} is \code{"MMSEQS_RBH"} or \code{"MMSEQS_BH"}. Default is \code{NULL}.}
+
+\item{search_type}{a character string, only used for the MMseqs2 methods: \code{"protein"} (default) compares
+amino acid sequences (CDS are translated first), \code{"nucleotide"} compares nucleotide sequences directly
+(\code{seq_type} must be \code{"cds"} or \code{"dna"}; no translation). See \code{\link{mmseqs}}.}
 }
 \value{
 A data.table storing the query_ids of orthologous genes in the first column, the subject_ids of
@@ -99,6 +113,12 @@ DIAMOND2 based methods (recommended):
 \itemize{
   \item DIAMOND2 reciprocal best hit (\code{"DIAMOND_RBH"}) — default
   \item DIAMOND2 best hit (\code{"DIAMOND_BH"})
+}
+
+MMseqs2 based methods:
+\itemize{
+  \item MMseqs2 reciprocal best hit (\code{"MMSEQS_RBH"})
+  \item MMseqs2 best hit (\code{"MMSEQS_BH"})
 }
 
 BLAST based methods:
@@ -125,6 +145,23 @@ orthologs(query_file      = system.file('seqs/ortho_thal_aa.fasta', package = 'o
           ortho_detection = "DIAMOND_BH")
 
 
+### MMseqs2 Reciprocal Best Hit
+
+orthologs(query_file      = system.file('seqs/ortho_thal_aa.fasta', package = 'orthologr'),
+          subject_files   = system.file('seqs/ortho_lyra_aa.fasta', package = 'orthologr'),
+          seq_type        = "protein",
+          ortho_detection = "MMSEQS_RBH")
+
+
+### MMseqs2 Best Hit on nucleotide level
+
+orthologs(query_file      = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
+          subject_files   = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'),
+          seq_type        = "cds",
+          ortho_detection = "MMSEQS_BH",
+          search_type     = "nucleotide")
+
+
 ### BLAST Reciprocal Best Hit
 
 orthologs(query_file      = system.file('seqs/ortho_thal_aa.fasta', package = 'orthologr'),
@@ -142,7 +179,7 @@ orthologs(query_file      = system.file('seqs/ortho_thal_aa.fasta', package = 'o
 }
 }
 \seealso{
-\code{\link{diamond_rec}}, \code{\link{diamond_best}}, \code{\link{blast_rec}}, \code{\link{dNdS}}
+\code{\link{diamond_rec}}, \code{\link{diamond_best}}, \code{\link{mmseqs_rec}}, \code{\link{mmseqs_best}}, \code{\link{blast_rec}}, \code{\link{dNdS}}
 }
 \author{
 Hajk-Georg Drost

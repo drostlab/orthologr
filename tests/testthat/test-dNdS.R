@@ -3,6 +3,7 @@ query_cds    <- system.file("seqs/ortho_thal_cds.fasta", package = "orthologr")
 subject_cds  <- system.file("seqs/ortho_lyra_cds.fasta", package = "orthologr")
 
 diamond_available <- isTRUE(tryCatch(is_installed_diamond(), error = function(e) FALSE))
+mmseqs_available  <- isTRUE(tryCatch(is_installed_mmseqs(), error = function(e) FALSE))
 
 test_that("dNdS() errors on invalid ortho_detection ...", {
         expect_error(
@@ -133,7 +134,7 @@ test_that("dNdS() errors on orthology detection methods it does not support ..."
 test_that("dNdS() errors on an unsupported aligner ...", {
         expect_error(
                 dNdS(query_file = query_cds, subject_file = subject_cds, aligner = "INVALID"),
-                "'diamond' or 'blast'"
+                "'diamond', 'mmseqs' or 'blast'"
         )
 })
 
@@ -173,4 +174,31 @@ test_that("dNdS() works with BLAST and RBH / BH ...", {
                 expect_gt(nrow(result), 0L)
                 expect_true(all(c("query_id", "subject_id", "dN", "dS", "dNdS") %in% names(result)))
         }
+})
+
+test_that("dNdS() accepts aligner = 'mmseqs' and reports the same orthologs as DIAMOND", {
+        skip_if_not(mmseqs_available,  "MMseqs2 is not installed or not on PATH")
+        skip_if_not(diamond_available, "DIAMOND2 is not installed or not on PATH")
+        res_mmseqs <- suppressMessages(
+                dNdS(query_file = query_cds, subject_file = subject_cds, ortho_detection = "RBH",
+                     aligner = "mmseqs", comp_cores = 1, quiet = TRUE, clean_folders = TRUE)
+        )
+        res_diamond <- suppressMessages(
+                dNdS(query_file = query_cds, subject_file = subject_cds, ortho_detection = "RBH",
+                     aligner = "diamond", comp_cores = 1, quiet = TRUE, clean_folders = TRUE)
+        )
+        expect_true(is.data.frame(res_mmseqs))
+        expect_gt(nrow(res_mmseqs), 0L)
+        expect_setequal(paste(res_mmseqs$query_id, res_mmseqs$subject_id),
+                        paste(res_diamond$query_id, res_diamond$subject_id))
+})
+
+test_that("dNdS() with aligner = 'mmseqs' supports the BH method and explains the sensitivity", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        expect_message(
+                res <- dNdS(query_file = query_cds, subject_file = subject_cds, ortho_detection = "BH",
+                            aligner = "mmseqs", comp_cores = 1, quiet = TRUE, clean_folders = TRUE),
+                "sensitivity mode"
+        )
+        expect_gt(nrow(res), 0L)
 })

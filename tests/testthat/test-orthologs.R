@@ -4,6 +4,7 @@ query_aa    <- system.file("seqs/ortho_thal_aa.fasta",  package = "orthologr")
 subject_aa  <- system.file("seqs/ortho_lyra_aa.fasta",  package = "orthologr")
 
 diamond_available <- isTRUE(tryCatch(is_installed_diamond(), error = function(e) FALSE))
+mmseqs_available  <- isTRUE(tryCatch(is_installed_mmseqs(),  error = function(e) FALSE))
 blast_available   <- isTRUE(tryCatch(is_installed_blast(),   error = function(e) FALSE))
 
 pair_ids <- function(tbl) paste(tbl$query_id, tbl$subject_id)
@@ -17,7 +18,7 @@ test_that("orthologs() errors on an unsupported ortho_detection method ...", {
 })
 
 test_that("orthologs() errors for pairwise-only methods with several subject files ...", {
-        for (method in c("DIAMOND_RBH", "DIAMOND_BH", "BH", "RBH")) {
+        for (method in c("DIAMOND_RBH", "DIAMOND_BH", "BH", "RBH", "MMSEQS_RBH", "MMSEQS_BH")) {
                 expect_error(
                         orthologs(query_file = query_aa,
                                   subject_files = c(subject_aa, subject_aa),
@@ -123,4 +124,97 @@ test_that("orthologs() honours delete_corrupt_cds for the query file ...", {
         )
         expect_true(first_id %in% kept$query_id)
         expect_false(first_id %in% dropped$query_id)
+})
+
+# --- MMseqs2 ---------------------------------------------------------------------------
+
+test_that("orthologs() lists MMSEQS methods among the supported methods", {
+        expect_error(
+                orthologs(query_file = query_cds, subject_files = subject_cds,
+                          seq_type = "cds", ortho_detection = "INVALID"),
+                "MMSEQS_RBH"
+        )
+})
+
+test_that("orthologs() validates search_type", {
+        expect_error(
+                orthologs(query_file = query_cds, subject_files = subject_cds, seq_type = "cds",
+                          ortho_detection = "MMSEQS_RBH", search_type = "banana"),
+                "search_type"
+        )
+})
+
+test_that("orthologs() only allows search_type = 'nucleotide' with the MMSEQS methods", {
+        for (method in c("DIAMOND_RBH", "DIAMOND_BH", "RBH", "BH")) {
+                expect_error(
+                        orthologs(query_file = query_cds, subject_files = subject_cds, seq_type = "cds",
+                                  ortho_detection = method, search_type = "nucleotide"),
+                        "MMSEQS"
+                )
+        }
+})
+
+test_that("orthologs() MMSEQS_RBH returns unique query/subject pairs", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        res <- suppressMessages(
+                orthologs(query_file = query_cds, subject_files = subject_cds, seq_type = "cds",
+                          ortho_detection = "MMSEQS_RBH")
+        )
+        expect_gt(nrow(res), 0L)
+        expect_equal(anyDuplicated(pair_ids(res)), 0L)
+        expect_true(all(c("query_id", "subject_id", "evalue") %in% names(res)))
+})
+
+test_that("orthologs() MMSEQS_RBH agrees with DIAMOND_RBH on the example data", {
+        skip_if_not(mmseqs_available,  "MMseqs2 is not installed or not on PATH")
+        skip_if_not(diamond_available, "DIAMOND2 is not installed or not on PATH")
+        mm <- suppressMessages(orthologs(query_cds, subject_cds, seq_type = "cds", ortho_detection = "MMSEQS_RBH"))
+        dm <- suppressMessages(orthologs(query_cds, subject_cds, seq_type = "cds", ortho_detection = "DIAMOND_RBH"))
+        expect_setequal(pair_ids(mm), pair_ids(dm))
+})
+
+test_that("orthologs() MMSEQS_BH returns one hit per query and a superset of the RBH pairs", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        bh  <- suppressMessages(orthologs(query_cds, subject_cds, seq_type = "cds", ortho_detection = "MMSEQS_BH"))
+        rbh <- suppressMessages(orthologs(query_cds, subject_cds, seq_type = "cds", ortho_detection = "MMSEQS_RBH"))
+        expect_equal(nrow(bh), dplyr::n_distinct(bh$query_id))
+        expect_true(all(pair_ids(rbh) %in% pair_ids(bh)))
+})
+
+test_that("orthologs() MMSEQS_RBH works with protein input", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        res <- suppressMessages(
+                orthologs(query_aa, subject_aa, seq_type = "protein", ortho_detection = "MMSEQS_RBH")
+        )
+        expect_gt(nrow(res), 0L)
+})
+
+test_that("orthologs() MMSEQS_RBH supports nucleotide searches", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        res <- suppressMessages(
+                orthologs(query_cds, subject_cds, seq_type = "cds",
+                          ortho_detection = "MMSEQS_RBH", search_type = "nucleotide")
+        )
+        expect_gt(nrow(res), 0L)
+        expect_equal(anyDuplicated(pair_ids(res)), 0L)
+})
+
+test_that("orthologs() passes sensitivity_mode and mmseqs_params to MMseqs2", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        expect_message(
+                orthologs(query_cds, subject_cds, seq_type = "cds", ortho_detection = "MMSEQS_RBH",
+                          sensitivity_mode = "sensitive", mmseqs_params = "--alt-ali 0"),
+                "-s 7.5"
+        )
+})
+
+test_that("orthologs() rejects diamond-only sensitivity modes for MMSEQS methods", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        expect_error(
+                suppressMessages(
+                        orthologs(query_cds, subject_cds, seq_type = "cds", ortho_detection = "MMSEQS_RBH",
+                                  sensitivity_mode = "ultra-sensitive")
+                ),
+                "valid sensitivity_mode"
+        )
 })
