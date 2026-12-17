@@ -222,13 +222,17 @@ substitutionrate <- function(file,
                 
                 res_list <- seqinr::kaks(aln)
                 
-                res <-
-                        data.table::data.table(t(c(
-                                unlist(aln$nam),
-                                res_list$ka,
-                                res_list$ks,
-                                (res_list$ka / res_list$ks)
-                        )))
+                ka <- as.numeric(res_list$ka)
+                ks <- as.numeric(res_list$ks)
+                aln_names <- as.character(unlist(aln$nam))
+                
+                res <- data.table::data.table(
+                        query_id   = aln_names[1],
+                        subject_id = aln_names[2],
+                        dN         = ka,
+                        dS         = ks,
+                        dNdS       = ka / ks
+                )
                 
                 # seqinr::kaks documentation:
                 # When the alignment does not contain enough information (i.e we approach saturation),
@@ -236,26 +240,12 @@ substitutionrate <- function(file,
                 # not be computed.
                 # we set both of them to NA
                 
-                data.table::setnames(
-                        x   = res,
-                        old = paste0("V", 1:5),
-                        new = c("query_id", "subject_id", "dN", "dS", "dNdS")
-                )
-                
                 data.table::setkey(res, query_id)
                 
-                
-                res[which(res[, dN < 0]), dNdS := NA]
-                res[which(res[, dN < 0]), dN := NA]
-                
-                res[which(res[, dS < 0]), dNdS := NA]
-                res[which(res[, dS < 0]), dS := NA]
-                
-                res[which(res[, dN > 9.9]), dNdS := NA]
-                res[which(res[, dN > 9.9]), dN := NA]
-                
-                res[which(res[, dS > 9.9]), dNdS := NA]
-                res[which(res[, dS > 9.9]), dS := NA]
+                res[dN < 0, c("dN", "dNdS") := list(NA_real_, NA_real_)]
+                res[dS < 0, c("dS", "dNdS") := list(NA_real_, NA_real_)]
+                res[dN > 9.9, c("dN", "dNdS") := list(NA_real_, NA_real_)]
+                res[dS > 9.9, c("dS", "dNdS") := list(NA_real_, NA_real_)]
                 
                 
                 if (!quiet) {
