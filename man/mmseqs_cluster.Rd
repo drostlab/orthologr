@@ -82,7 +82,10 @@ corrupt base triplets should be removed from the input file. Only relevant when
 Passed to \code{--threads}. Default is \code{comp_cores = 1}.}
 
 \item{mmseqs_params}{a character string of additional parameters to append to the
-\code{mmseqs easy-cluster} / \code{mmseqs easy-linclust} call. Default is \code{NULL}.}
+\code{mmseqs easy-cluster} / \code{mmseqs easy-linclust} call. Default is \code{NULL}.
+MMseqs2 >= 19 uses Linclust2 for protein sequences by default (nucleotide sequences use Linclust1);
+choose the old algorithm with \code{mmseqs_params = "--linclust-version 1"} or pick the most
+profile-consistent representative with \code{mmseqs_params = "--switch-consensus-rep 1"}.}
 
 \item{save.output}{a character string specifying the path where the output TSV
 file should be saved. E.g. \code{save.output = getwd()} to save in the current
