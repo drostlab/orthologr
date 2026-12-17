@@ -173,7 +173,7 @@ orthologs <- function(query_file,
         i <- NULL
 
         if (seq_type == "cds" && !nucleotide_search) {
-                f_sep <- .Platform$file.sep
+                f_sep <- "[/\\\\]" # tempfile() paths on Windows mix '\\' and '/'
 
                 filename_qry <-
                         unlist(strsplit(

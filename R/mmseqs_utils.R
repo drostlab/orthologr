@@ -65,6 +65,9 @@ mmseqs_version_message <- function(path = NULL) {
                 error = function(e) NA_character_
         )
         message("Running MMseqs2 version ", version, " ...")
+        if (.Platform$OS.type == "windows")
+                message("Note: MMseqs2 can run on Windows, but the Windows build is a preview and is not recommended;",
+                        " WSL2 with the Linux build is faster and more stable.")
         invisible(version)
 }
 
@@ -135,6 +138,17 @@ mmseqs_system <- function(command, quiet = TRUE) {
                 suppressWarnings(shell(redirected, mustWork = FALSE))
         } else {
                 system(redirected)
+        }
+
+        # The official Windows release wraps the binary in 'mmseqs.bat', which always exits with
+        # status 0. Recover failures from the captured MMseqs2 output instead.
+        if (.Platform$OS.type == "windows" && identical(status, 0L)) {
+                log <- c(
+                        if (file.exists(out_file)) readLines(out_file, warn = FALSE),
+                        if (file.exists(err_file)) readLines(err_file, warn = FALSE)
+                )
+                if (any(grepl("^Error:|^Unrecognized parameter|Segmentation fault", log)))
+                        status <- 1L
         }
 
         if (!identical(status, 0L)) {

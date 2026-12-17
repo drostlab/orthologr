@@ -249,10 +249,47 @@ mmseqs_cluster <- function(
         if (!is.null(path))
                 path_prefix(path)
 
-        message("Running mmseqs ", if (algorithm == "cluster") "easy-cluster" else "easy-linclust", " ...")
+        step_name  <- if (algorithm == "cluster") "easy-cluster" else "easy-linclust"
+        is_windows <- .Platform$OS.type == "windows"
+        message("Running mmseqs ", step_name, " ...")
         t_start <- proc.time()["elapsed"]
-        status  <- mmseqs_system(cluster_run, quiet = quiet)
-        mmseqs_elapsed_message(paste0("mmseqs ", if (algorithm == "cluster") "easy-cluster" else "easy-linclust"), t_start)
+
+        # The Windows MMseqs2 build crashes in the final 'result2flat' step of the easy-* workflows
+        # (segmentation fault), so the cluster TSV is never written. Use the equivalent explicit
+        # workflow there: createdb -> cluster/linclust -> createtsv.
+        if (is_windows) {
+                unlink(tmp_dir, recursive = TRUE, force = TRUE)
+                dir.create(tmp_dir, recursive = TRUE)
+
+                db_base  <- paste0(prefix, "_db")
+                clu_base <- paste0(prefix, "_clu")
+                on.exit(unlink(Sys.glob(paste0(c(db_base, clu_base), "*"))), add = TRUE)
+
+                cluster_step <- sub(" --dbtype 2", "", cluster_run, fixed = TRUE)
+                cluster_step <- paste0(
+                        "mmseqs ", algorithm, " ", shQuote(db_base), " ", shQuote(clu_base), " ", shQuote(tmp_dir),
+                        substring(cluster_step, regexpr(" --cov-mode", cluster_step, fixed = TRUE))
+                )
+
+                steps <- c(
+                        paste0("mmseqs createdb ", shQuote(input_set[[3]]), " ", shQuote(db_base),
+                               if (search_type == "nucleotide") " --dbtype 2" else "",
+                               " -v ", if (quiet) 1 else 3),
+                        cluster_step,
+                        paste0("mmseqs createtsv ", shQuote(db_base), " ", shQuote(db_base), " ",
+                               shQuote(clu_base), " ", shQuote(output),
+                               " --threads ", comp_cores, " -v ", if (quiet) 1 else 3)
+                )
+
+                status <- 0L
+                for (step in steps) {
+                        status <- mmseqs_system(step, quiet = quiet)
+                        if (!identical(status, 0L)) break
+                }
+        } else {
+                status <- mmseqs_system(cluster_run, quiet = quiet)
+        }
+        mmseqs_elapsed_message(paste0("mmseqs ", step_name), t_start)
 
         if (!identical(status, 0L)) {
                 stop(
