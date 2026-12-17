@@ -254,11 +254,11 @@ dNdS <- function(query_file,
         message("\n")
         
         
-        # determine the file seperator of the current OS
-        f_sep <- .Platform$file.sep
+        if (!is.element(aligner, c("diamond", "blast")))
+                stop("Please choose a supported aligner: 'diamond' or 'blast'.", call. = FALSE)
         
-        if (!is.ortho_detection_method(ortho_detection))
-                stop("Please choose a orthology detection method that is supported by this function.", call. = FALSE)
+        if (!is.element(ortho_detection, c("BH", "RBH")))
+                stop("Please choose a orthology detection method that is supported by this function: 'BH' or 'RBH'.", call. = FALSE)
         
         if (!is.element(aa_aln_type, c("multiple", "pairwise")))
                 stop("Please choose a supported alignement type: 'multiple' or 'pairwise'", call. = FALSE)
@@ -304,193 +304,48 @@ dNdS <- function(query_file,
         
         aa <- geneids <- NULL
         
-        # blast/diamond each translated aminoacid sequence against the related database to get a 
-        # hit table with pairs of geneids  
+        # Orthology inference is delegated entirely to orthologs(). Map the
+        # dNdS() arguments 'aligner' + 'ortho_detection' onto the single
+        # 'ortho_detection' vocabulary used by orthologs().
+        orthologs_method <- 
+                if (aligner == "diamond") paste0("DIAMOND_", ortho_detection) else ortho_detection
         
         message("Starting Orthology Inference ...")
         
-        # choosing the aligner between diamond and blast
-        if (is.element(aligner, c("diamond","blast")) & 
-            is.element(ortho_detection, c("BH", "RBH"))){
-                if (aligner == "diamond" & ortho_detection == "BH")
-                        align <- function(...) 
-                                diamond_best(...,
-                                             diamond_params = aligner_params,
-                                             sensitivity_mode = sensitivity_mode)
-                if (aligner == "diamond" & ortho_detection == "RBH")
-                        align <- function(...) 
-                                diamond_rec(...,
-                                            diamond_params = aligner_params,
-                                            sensitivity_mode = sensitivity_mode)
-                if (aligner == "blast" & ortho_detection == "BH")
-                        align <- function(...) 
-                                blast_best(...,
-                                           blast_params = aligner_params)
-                if (aligner == "blast" & ortho_detection == "RBH")
-                        align <- function(...) 
-                                blast_rec(...,
-                                          blast_params = aligner_params,
-                                          )
-                
-                # run orthology inference.
-                hit.table <- 
-                        align(
-                                query_file   = query_file,
-                                subject_file = subject_file,
-                                delete_corrupt_cds = delete_corrupt_cds,
-                                path         = aligner_path,
-                                comp_cores   = comp_cores,
-                                seq_type     = seq_type,
-                                eval         = eval,
-                                format       = format
-                        )
-                
-                data.table::setDT(hit.table)
-                data.table::setkeyv(hit.table, c("query_id","subject_id"))
-                
-                q_cds <- read.cds(file   = query_file,
-                                  format = format,
-                                  delete_corrupt_cds = delete_corrupt_cds)
-                
-                s_cds <- read.cds(file   = subject_file,
-                                  format = format,
-                                  delete_corrupt_cds = delete_corrupt_cds)
-                
-                filename_qry <-
-                        unlist(strsplit(
-                                query_file,
-                                f_sep,
-                                fixed = FALSE,
-                                perl = TRUE,
-                                useBytes = FALSE
-                        ))
-                
-                filename_qry <- filename_qry[length(filename_qry)]
-                
-                input_qry = paste0("query_", filename_qry, ".fasta")
-                
-                q_aa <-
-                        read.proteome(file = file.path(tempdir(), "_blast_db", input_qry),
-                                      format = "fasta")
-                
-                filename_subj <-
-                        unlist(strsplit(
-                                subject_file,
-                                f_sep,
-                                fixed = FALSE,
-                                perl = TRUE,
-                                useBytes = FALSE
-                        ))
-                filename_subj <-
-                        filename_subj[length(filename_subj)]
-                
-                # If using DIAMOND or BLAST best hit as orthology inference method
-                if(ortho_detection == "BH"){
-                        # translate coding sequences to amino acid sequences
-                        s_aa_tmp <- cds2aa(s_cds, delete_corrupt_cds = delete_corrupt_cds)
-
-                        seqinr::write.fasta(
-                                sequences = as.list(s_aa_tmp[, aa]),
-                                names     = s_aa_tmp[, geneids],
-                                nbchar    = 80,
-                                open      = "w",
-                                file.out  = file.path(tempdir(), "_blast_db", filename_subj)
-                        )
-                        
-                        s_aa <-
-                                read.proteome(file = file.path(tempdir(), "_blast_db", filename_subj),
-                                              format = "fasta")
-                }
-                # If using DIAMOND or BLAST best reciprocal hit as orthology inference method
-                if(ortho_detection == "RBH"){
-                        
-                        input_subj = paste0("query_", filename_subj, ".fasta")
-                        
-                        s_aa <-
-                                read.proteome(file = file.path(tempdir(), "_blast_db", input_subj),
-                                              format = "fasta")
-                }
-        }
-
-        # the code should be made more elegant...
+        hit.table <- data.table::copy(
+                orthologs(
+                        query_file         = query_file,
+                        subject_files      = subject_file,
+                        seq_type           = seq_type,
+                        eval               = eval,
+                        format             = format,
+                        ortho_detection    = orthologs_method,
+                        sensitivity_mode   = sensitivity_mode,
+                        delete_corrupt_cds = delete_corrupt_cds,
+                        cdd.path           = cdd.path,
+                        path               = if (is.null(aligner_path)) ortho_path else aligner_path,
+                        add_params         = if (aligner == "blast") aligner_params else NULL,
+                        diamond_params     = if (aligner == "diamond") aligner_params else NULL,
+                        comp_cores         = comp_cores,
+                        quiet              = quiet,
+                        clean_folders      = FALSE
+                )
+        )
+        data.table::setDT(hit.table)
+        data.table::setkeyv(hit.table, c("query_id", "subject_id"))
         
-        if (!is.element(aligner, c("diamond","blast")) & 
-            !is.element(ortho_detection, c("BH", "RBH"))){
-                # seq_type = "cds" -> dNdS() needs CDS files as input!
-                hit.table <- data.table::copy(
-                        orthologs(
-                                query_file      = query_file,
-                                subject_files   = subject_file,
-                                ortho_detection = ortho_detection,
-                                eval            = eval,
-                                path            = ortho_path,
-                                cdd.path        = cdd.path,
-                                comp_cores      = comp_cores,
-                                seq_type        = seq_type,
-                                format          = format,
-                                quiet           = quiet,
-                                clean_folders   = FALSE
-                        )
-                )
-                
-                
-                q_cds <- read.cds(file   = query_file,
-                                  format = format, 
-                                  delete_corrupt_cds = delete_corrupt_cds)
-                
-                s_cds <- read.cds(file   = subject_file,
-                                  format = format, 
-                                  delete_corrupt_cds = delete_corrupt_cds)
-                
-                
-                q_aa_tmp <- cds2aa(q_cds, delete_corrupt_cds = delete_corrupt_cds)
-                s_aa_tmp <- cds2aa(s_cds, delete_corrupt_cds = delete_corrupt_cds)
-                
-                filename_qry <-
-                        unlist(strsplit(
-                                query_file,
-                                f_sep,
-                                fixed = FALSE,
-                                perl = TRUE,
-                                useBytes = FALSE
-                        ))
-                filename_qry <- filename_qry[length(filename_qry)]
-                
-                filename_subj <-
-                        unlist(strsplit(
-                                subject_file,
-                                f_sep,
-                                fixed = FALSE,
-                                perl = TRUE,
-                                useBytes = FALSE
-                        ))
-                filename_subj <-
-                        filename_subj[length(filename_subj)]
-                
-                seqinr::write.fasta(
-                        sequences = as.list(q_aa_tmp[, aa]),
-                        names     = q_aa_tmp[ , geneids],
-                        nbchar    = 80,
-                        open      = "w",
-                        file.out  = file.path(tempdir(), filename_qry)
-                )
-                
-                seqinr::write.fasta(
-                        sequences = as.list(s_aa_tmp[ , aa]),
-                        names     = s_aa_tmp[ , geneids],
-                        nbchar    = 80,
-                        open      = "w",
-                        file.out  = file.path(tempdir(), filename_subj)
-                )
-                
-                q_aa <-
-                        read.proteome(file = file.path(tempdir(), filename_qry),
-                                      format = "fasta")
-                s_aa <-
-                        read.proteome(file = file.path(tempdir(), filename_subj),
-                                      format = "fasta")
-                
-        }
+        # dNdS() needs the CDS and the corresponding amino acid sequences of
+        # both organisms to join them with the orthology table.
+        q_cds <- read.cds(file   = query_file,
+                          format = format,
+                          delete_corrupt_cds = delete_corrupt_cds)
+        
+        s_cds <- read.cds(file   = subject_file,
+                          format = format,
+                          delete_corrupt_cds = delete_corrupt_cds)
+        
+        q_aa <- cds2aa(q_cds, delete_corrupt_cds = delete_corrupt_cds)[ , list(geneids, seqs = aa)]
+        s_aa <- cds2aa(s_cds, delete_corrupt_cds = delete_corrupt_cds)[ , list(geneids, seqs = aa)]
         
         
         data.table::setnames(q_cds, old = c("geneids", "seqs"), new = c("query_id","query_cds"))

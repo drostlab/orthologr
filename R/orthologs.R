@@ -25,7 +25,7 @@
 #' Only used when \code{ortho_detection} is \code{"DIAMOND_RBH"} or \code{"DIAMOND_BH"}.
 #' Options: \code{"faster"}, \code{"fast"} (default), \code{"mid-sensitive"},
 #' \code{"sensitive"}, \code{"more-sensitive"}, \code{"very-sensitive"}, \code{"ultra-sensitive"}.
-#' @param max.target.seqs a numeric value specifying the number of aligned sequences to keep (DIAMOND2 only).
+#' @param max.target.seqs a numeric value specifying the number of aligned sequences to keep (DIAMOND2 and BLAST).
 #' Default is \code{10000}.
 #' @param delete_corrupt_cds a logical value indicating whether sequences with corrupt base triplets should
 #' be removed from the input \code{file}. Default is \code{FALSE}.
@@ -141,7 +141,8 @@ orthologs <- function(query_file,
 
                 write.proteome(
                         proteome  = cds2aa(
-                                read.cds(query_file, format = format, delete_corrupt_cds = delete_corrupt_cds)
+                                read.cds(query_file, format = format, delete_corrupt_cds = delete_corrupt_cds),
+                                delete_corrupt_cds = delete_corrupt_cds
                         ),
                         file.name = file.path(tempdir(), paste0(filename_qry, "_translated.fasta"))
                 )
@@ -280,6 +281,7 @@ orthologs <- function(query_file,
                                 delete_corrupt_cds = delete_corrupt_cds,
                                 comp_cores         = comp_cores,
                                 eval               = eval,
+                                max.target.seqs    = max.target.seqs,
                                 blast_params       = add_params,
                                 seq_type           = seq_type,
                                 format             = format
@@ -305,6 +307,7 @@ orthologs <- function(query_file,
                                 delete_corrupt_cds = delete_corrupt_cds,
                                 comp_cores         = comp_cores,
                                 eval               = eval,
+                                max.target.seqs    = max.target.seqs,
                                 blast_params       = add_params,
                                 seq_type           = seq_type,
                                 format             = format

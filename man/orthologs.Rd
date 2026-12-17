@@ -56,7 +56,7 @@ Only used when \code{ortho_detection} is \code{"DIAMOND_RBH"} or \code{"DIAMOND_
 Options: \code{"faster"}, \code{"fast"} (default), \code{"mid-sensitive"},
 \code{"sensitive"}, \code{"more-sensitive"}, \code{"very-sensitive"}, \code{"ultra-sensitive"}.}
 
-\item{max.target.seqs}{a numeric value specifying the number of aligned sequences to keep (DIAMOND2 only).
+\item{max.target.seqs}{a numeric value specifying the number of aligned sequences to keep (DIAMOND2 and BLAST).
 Default is \code{10000}.}
 
 \item{delete_corrupt_cds}{a logical value indicating whether sequences with corrupt base triplets should
