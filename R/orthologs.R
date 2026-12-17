@@ -17,20 +17,25 @@
 #' \itemize{
 #'   \item \code{"DIAMOND_RBH"}: DIAMOND2 reciprocal best hit (default; fast, recommended)
 #'   \item \code{"DIAMOND_BH"}: DIAMOND2 best hit
+#'   \item \code{"MMSEQS_RBH"}: MMseqs2 reciprocal best hit
+#'   \item \code{"MMSEQS_BH"}: MMseqs2 best hit
 #'   \item \code{"RBH"}: BLAST reciprocal best hit
 #'   \item \code{"BH"}: BLAST best hit
 #'   \item \code{"Orthofinder2"}: OrthoFinder2 (currently under development)
 #' }
-#' @param sensitivity_mode a character string specifying the DIAMOND2 sensitivity level.
-#' Only used when \code{ortho_detection} is \code{"DIAMOND_RBH"} or \code{"DIAMOND_BH"}.
-#' Options: \code{"faster"}, \code{"fast"} (default), \code{"mid-sensitive"},
+#' @param sensitivity_mode a character string specifying the DIAMOND2 or MMseqs2 sensitivity level.
+#' Only used when \code{ortho_detection} is \code{"DIAMOND_RBH"}, \code{"DIAMOND_BH"}, \code{"MMSEQS_RBH"} or \code{"MMSEQS_BH"}.
+#' DIAMOND2 options: \code{"faster"}, \code{"fast"} (default), \code{"mid-sensitive"},
 #' \code{"sensitive"}, \code{"more-sensitive"}, \code{"very-sensitive"}, \code{"ultra-sensitive"}.
-#' @param max.target.seqs a numeric value specifying the number of aligned sequences to keep (DIAMOND2 only).
+#' MMseqs2 options: \code{"faster"} (\code{-s 1}), \code{"fast"} (\code{-s 4}, default), \code{"default"} (\code{-s 5.7}),
+#' \code{"sensitive"} (\code{-s 7.5}), or a number between 1 and 9 passed to \code{-s}.
+#' @param max.target.seqs a numeric value specifying the number of aligned sequences to keep (DIAMOND2 and BLAST).
 #' Default is \code{10000}.
 #' @param delete_corrupt_cds a logical value indicating whether sequences with corrupt base triplets should
 #' be removed from the input \code{file}. Default is \code{FALSE}.
 #' @param cdd.path currently unused; reserved for future use.
-#' @param path a character string specifying the path to the orthology inference tool executable.
+#' @param path a character string specifying the path to the orthology inference tool executable
+#' (DIAMOND2, MMseqs2 or BLAST).
 #' @param add_params a character string specifying additional parameters passed to the orthology inference tool.
 #' For DIAMOND2 methods, use \code{diamond_params} instead. Default is \code{NULL}.
 #' @param diamond_params a character string specifying additional parameters passed to DIAMOND2.
@@ -40,6 +45,11 @@
 #' @param quiet a logical value specifying whether a successful interface call shall be printed out.
 #' @param clean_folders a boolean value specifying whether all internal folders storing the output of used programs
 #' shall be removed. Default is \code{clean_folders} = \code{FALSE}.
+#' @param mmseqs_params a character string specifying additional parameters passed to MMseqs2.
+#' Only used when \code{ortho_detection} is \code{"MMSEQS_RBH"} or \code{"MMSEQS_BH"}. Default is \code{NULL}.
+#' @param search_type a character string, only used for the MMseqs2 methods: \code{"protein"} (default) compares
+#' amino acid sequences (CDS are translated first), \code{"nucleotide"} compares nucleotide sequences directly
+#' (\code{seq_type} must be \code{"cds"} or \code{"dna"}; no translation). See \code{\link{mmseqs}}.
 #' @details
 #' This function takes sequence files of a query organism and a subject organism and performs orthology inference
 #' using a defined orthology inference method to detect orthologous genes.
@@ -50,6 +60,12 @@
 #' \itemize{
 #'   \item DIAMOND2 reciprocal best hit (\code{"DIAMOND_RBH"}) — default
 #'   \item DIAMOND2 best hit (\code{"DIAMOND_BH"})
+#' }
+#'
+#' MMseqs2 based methods:
+#' \itemize{
+#'   \item MMseqs2 reciprocal best hit (\code{"MMSEQS_RBH"})
+#'   \item MMseqs2 best hit (\code{"MMSEQS_BH"})
 #' }
 #'
 #' BLAST based methods:
@@ -78,6 +94,23 @@
 #'           ortho_detection = "DIAMOND_BH")
 #'
 #'
+#' ### MMseqs2 Reciprocal Best Hit
+#'
+#' orthologs(query_file      = system.file('seqs/ortho_thal_aa.fasta', package = 'orthologr'),
+#'           subject_files   = system.file('seqs/ortho_lyra_aa.fasta', package = 'orthologr'),
+#'           seq_type        = "protein",
+#'           ortho_detection = "MMSEQS_RBH")
+#'
+#'
+#' ### MMseqs2 Best Hit on nucleotide level
+#'
+#' orthologs(query_file      = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
+#'           subject_files   = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'),
+#'           seq_type        = "cds",
+#'           ortho_detection = "MMSEQS_BH",
+#'           search_type     = "nucleotide")
+#'
+#'
 #' ### BLAST Reciprocal Best Hit
 #'
 #' orthologs(query_file      = system.file('seqs/ortho_thal_aa.fasta', package = 'orthologr'),
@@ -93,7 +126,7 @@
 #'           seq_type        = "protein",
 #'           ortho_detection = "BH")
 #' }
-#' @seealso \code{\link{diamond_rec}}, \code{\link{diamond_best}}, \code{\link{blast_rec}}, \code{\link{dNdS}}
+#' @seealso \code{\link{diamond_rec}}, \code{\link{diamond_best}}, \code{\link{mmseqs_rec}}, \code{\link{mmseqs_best}}, \code{\link{blast_rec}}, \code{\link{dNdS}}
 #' @export
 
 orthologs <- function(query_file,
@@ -112,22 +145,35 @@ orthologs <- function(query_file,
                       diamond_params     = NULL,
                       comp_cores         = 1,
                       quiet              = FALSE,
-                      clean_folders      = FALSE) {
+                      clean_folders      = FALSE,
+                      mmseqs_params      = NULL,
+                      search_type        = "protein") {
 
         if (!is.element(ortho_detection,
-                        c("DIAMOND_RBH", "DIAMOND_BH", "BH", "RBH", "Orthofinder2")))
+                        c("DIAMOND_RBH", "DIAMOND_BH", "MMSEQS_RBH", "MMSEQS_BH", "BH", "RBH", "Orthofinder2")))
                 stop(
                         paste0(
                                 "Unsupported orthology detection method: '", ortho_detection, "'. ",
-                                "Choose one of: 'DIAMOND_RBH', 'DIAMOND_BH', 'RBH', 'BH', 'Orthofinder2'."
+                                "Choose one of: 'DIAMOND_RBH', 'DIAMOND_BH', 'MMSEQS_RBH', 'MMSEQS_BH', 'RBH', 'BH', 'Orthofinder2'."
                         ),
                         call. = FALSE
                 )
 
+        if (!is.element(search_type, c("protein", "nucleotide")))
+                stop("Please choose either: 'protein' or 'nucleotide' as search_type.", call. = FALSE)
+
+        # nucleotide level searches are only available with MMseqs2 and work on the
+        # untranslated sequences
+        nucleotide_search <- identical(search_type, "nucleotide")
+
+        if (nucleotide_search && !is.element(ortho_detection, c("MMSEQS_RBH", "MMSEQS_BH")))
+                stop("search_type = 'nucleotide' is only available for the MMseqs2 methods ",
+                     "('MMSEQS_RBH' and 'MMSEQS_BH').", call. = FALSE)
+
         i <- NULL
 
-        if (seq_type == "cds") {
-                f_sep <- .Platform$file.sep
+        if (seq_type == "cds" && !nucleotide_search) {
+                f_sep <- "[/\\\\]" # tempfile() paths on Windows mix '\\' and '/'
 
                 filename_qry <-
                         unlist(strsplit(
@@ -141,7 +187,8 @@ orthologs <- function(query_file,
 
                 write.proteome(
                         proteome  = cds2aa(
-                                read.cds(query_file, format = format, delete_corrupt_cds = delete_corrupt_cds)
+                                read.cds(query_file, format = format, delete_corrupt_cds = delete_corrupt_cds),
+                                delete_corrupt_cds = delete_corrupt_cds
                         ),
                         file.name = file.path(tempdir(), paste0(filename_qry, "_translated.fasta"))
                 )
@@ -265,6 +312,58 @@ orthologs <- function(query_file,
                 )
         }
 
+        # ---- MMseqs2 reciprocal best hit ----
+        if (ortho_detection == "MMSEQS_RBH") {
+
+                if (length(subject_files) > 1)
+                        stop("The MMseqs2 reciprocal best hit method is only defined for pairwise comparisons.",
+                             call. = FALSE)
+
+                ortho_tbl <- data.table::copy(
+                        mmseqs_rec(
+                                query_file         = query_file,
+                                subject_file       = subject_files,
+                                path               = path,
+                                delete_corrupt_cds = delete_corrupt_cds,
+                                comp_cores         = comp_cores,
+                                eval               = eval,
+                                sensitivity_mode   = sensitivity_mode,
+                                max.target.seqs    = max.target.seqs,
+                                mmseqs_params      = mmseqs_params,
+                                seq_type           = seq_type,
+                                search_type        = search_type,
+                                format             = format,
+                                clean_folders      = clean_folders
+                        )
+                )
+        }
+
+        # ---- MMseqs2 best hit ----
+        if (ortho_detection == "MMSEQS_BH") {
+
+                if (length(subject_files) > 1)
+                        stop("The MMseqs2 best hit method is only defined for pairwise comparisons.",
+                             call. = FALSE)
+
+                ortho_tbl <- data.table::copy(
+                        mmseqs_best(
+                                query_file         = query_file,
+                                subject_file       = subject_files,
+                                path               = path,
+                                delete_corrupt_cds = delete_corrupt_cds,
+                                comp_cores         = comp_cores,
+                                eval               = eval,
+                                sensitivity_mode   = sensitivity_mode,
+                                max.target.seqs    = max.target.seqs,
+                                mmseqs_params      = mmseqs_params,
+                                seq_type           = seq_type,
+                                search_type        = search_type,
+                                format             = format,
+                                clean_folders      = clean_folders
+                        )
+                )
+        }
+
         # ---- BLAST best hit ----
         if (ortho_detection == "BH") {
 
@@ -280,6 +379,7 @@ orthologs <- function(query_file,
                                 delete_corrupt_cds = delete_corrupt_cds,
                                 comp_cores         = comp_cores,
                                 eval               = eval,
+                                max.target.seqs    = max.target.seqs,
                                 blast_params       = add_params,
                                 seq_type           = seq_type,
                                 format             = format
@@ -305,6 +405,7 @@ orthologs <- function(query_file,
                                 delete_corrupt_cds = delete_corrupt_cds,
                                 comp_cores         = comp_cores,
                                 eval               = eval,
+                                max.target.seqs    = max.target.seqs,
                                 blast_params       = add_params,
                                 seq_type           = seq_type,
                                 format             = format

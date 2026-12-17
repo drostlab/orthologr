@@ -29,9 +29,10 @@ divergence_stratigraphy(
 
 \item{subject_file}{a character string specifying the path to the CDS file of interest (subject organism).}
 
-\item{aligner}{a character string specifying the sequence aligner. The options are \code{diamond} and \code{blast}.
+\item{aligner}{a character string specifying the sequence aligner. The options are \code{diamond}, \code{mmseqs} and \code{blast}.
 The option \code{diamond} uses DIAMOND2 which is up to 10 000X folds faster than BLASTP while retaining the sensitivity of BLASTP.
-Thus, the default is \code{aligner} = \code{diamond}.}
+The option \code{mmseqs} uses MMseqs2 (see \code{\link{mmseqs}}).
+The default is \code{aligner} = \code{diamond}.}
 
 \item{eval}{a numeric value specifying the E-Value cutoff for DIAMOND or BLAST hit detection.}
 
@@ -54,7 +55,7 @@ Options are:
 
 \item{delete_corrupt_cds}{a logical value indicating whether sequences with corrupt base triplets should be removed from the input \code{file}. This is the case when the length of coding sequences cannot be divided by 3 and thus the coding sequence contains at least one corrupt base triplet.}
 
-\item{aligner_path}{a character string specifying the path to the DIAMOND or BLAST program (in case you don't use the default path).}
+\item{aligner_path}{a character string specifying the path to the DIAMOND, MMseqs2 or BLAST program (in case you don't use the default path).}
 
 \item{comp_cores}{a numeric value specifying the number of cores that shall be used to perform
 parallel computations on a multicore machine.}
@@ -76,7 +77,7 @@ by \code{divergence_stratigraphy}. Default is \code{ds.values} = \code{TRUE}.}
 
 \item{n_quantile}{a numeric value specifying the number of quantiles that should be returned.}
 
-\item{sensitivity_mode}{specify the level of alignment sensitivity, when using DIAMOND2. The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
+\item{sensitivity_mode}{specify the level of alignment sensitivity, when using DIAMOND2 or MMseqs2 (MMseqs2 accepts \code{"faster"}, \code{"fast"}, \code{"default"}, \code{"sensitive"} or a number between 1 and 9, see \code{\link{mmseqs}}). The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
 - sensitivity_mode = "faster" : fastest alignment mode, but least sensitive (default). Designed for finding hits of >70
 - sensitivity_mode = "default" : Default mode. Designed for finding hits of >70
 - sensitivity_mode = "fast" : fast alignment mode, but least sensitive (default). Designed for finding hits of >70

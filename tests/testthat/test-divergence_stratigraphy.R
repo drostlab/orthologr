@@ -3,6 +3,7 @@ query_cds    <- system.file("seqs/ortho_thal_cds.fasta", package = "orthologr")
 subject_cds  <- system.file("seqs/ortho_lyra_cds.fasta", package = "orthologr")
 
 diamond_available <- isTRUE(tryCatch(is_installed_diamond(), error = function(e) FALSE))
+mmseqs_available  <- isTRUE(tryCatch(is_installed_mmseqs(), error = function(e) FALSE))
 kaks_calculator_available <- isTRUE(tryCatch(is_installed_kaks_calculator(), error = function(e) FALSE))
 
 test_that("divergence_stratigraphy() errors on invalid ortho_detection ...", {
@@ -150,3 +151,27 @@ test_that("divergence_stratigraphy() works with comp_cores = 2 ...", {
         expect_gt(nrow(result), 0L)
 })
 
+
+test_that("divergence_stratigraphy() error message for an invalid aligner lists mmseqs", {
+        expect_error(
+                divergence_stratigraphy(query_file = query_cds, subject_file = subject_cds, aligner = "INVALID"),
+                "'diamond', 'mmseqs' or 'blast'"
+        )
+})
+
+test_that("divergence_stratigraphy() accepts aligner = 'mmseqs'", {
+        skip_if_not(mmseqs_available, "MMseqs2 is not installed or not on PATH")
+        result <- suppressMessages(
+                divergence_stratigraphy(
+                        query_file      = query_cds,
+                        subject_file    = subject_cds,
+                        ortho_detection = "RBH",
+                        aligner         = "mmseqs",
+                        comp_cores      = 1,
+                        quiet           = TRUE,
+                        clean_folders   = TRUE
+                )
+        )
+        expect_true(is.data.frame(result))
+        expect_gt(nrow(result), 0L)
+})

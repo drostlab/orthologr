@@ -40,11 +40,12 @@ dNdS(
 \item{aligner}{a character string specifying the sequence aligner. Options are: 
 \itemize{
 \item \code{aligner = "diamond"} (Default): sequence alignment is performed using DIAMOND2
+\item \code{aligner = "mmseqs"}: sequence alignment is performed using MMseqs2.
 \item \code{aligner = "blast"}: sequence alignment is performed using BLASTP.
 }
 The option diamond uses DIAMOND2 which is up to 10 000X folds faster than BLASTP while retaining the sensitivity of BLASTP.}
 
-\item{sensitivity_mode}{specify the level of alignment sensitivity, when using DIAMOND2. The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
+\item{sensitivity_mode}{specify the level of alignment sensitivity, when using DIAMOND2 or MMseqs2 (for MMseqs2 only \code{"faster"} (\code{-s 1}), \code{"fast"} (\code{-s 4}), \code{"default"} (\code{-s 5.7}), \code{"sensitive"} (\code{-s 7.5}) or a number between 1 and 9 are available, see \code{\link{mmseqs}}). The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
 - sensitivity_mode = "faster" : fastest alignment mode, but least sensitive (default). Designed for finding hits of >70
 - sensitivity_mode = "default" : Default mode. Designed for finding hits of >70
 - sensitivity_mode = "fast" : fast alignment mode, but least sensitive (default). Designed for finding hits of >70
@@ -54,7 +55,7 @@ The option diamond uses DIAMOND2 which is up to 10 000X folds faster than BLASTP
 - sensitivity_mode = "very-sensitive" : sensitive alignment mode.
 - sensitivity_mode = "ultra-sensitive" : most sensitive alignment mode (sensitivity as high as BLASTP).}
 
-\item{aligner_path}{a character string specifying the path to the DIAMOND or BLAST program (in case you don't use the default path).}
+\item{aligner_path}{a character string specifying the path to the DIAMOND, MMseqs2 or BLAST program (in case you don't use the default path).}
 
 \item{seq_type}{a character string specifying the sequence type stored in the input file. Options are: 
 \itemize{
@@ -67,8 +68,8 @@ The option diamond uses DIAMOND2 which is up to 10 000X folds faster than BLASTP
 
 \item{ortho_detection}{a character string specifying the orthology inference method that shall be performed to detect orthologous genes. Options are:
 \itemize{
-\item \code{ortho_detection ="BH"}: DIAMOND or BLAST unidirectional best hit.
-\item \code{ortho_detection = "RBH"}: DIAMOND or BLAST reciprocal/bidirectional best hit (Default).
+\item \code{ortho_detection ="BH"}: DIAMOND, MMseqs2 or BLAST unidirectional best hit.
+\item \code{ortho_detection = "RBH"}: DIAMOND, MMseqs2 or BLAST reciprocal/bidirectional best hit (Default).
 \item \code{ortho_detection = "Orthofinder2"}: single copy core orthologs between multiple species proteome comparisons.
 }}
 
@@ -78,7 +79,7 @@ The option diamond uses DIAMOND2 which is up to 10 000X folds faster than BLASTP
 
 \item{cdd.path}{path to the cdd database folder (specify when using \code{ortho_detection} = \code{"DELTA"}).}
 
-\item{aligner_params}{a character string specifying additional parameters that shall be passed to DIAMOND or BLAST. Default is \code{aligner_params} = \code{NULL}.}
+\item{aligner_params}{a character string specifying additional parameters that shall be passed to DIAMOND, MMseqs2 or BLAST. Default is \code{aligner_params} = \code{NULL}.}
 
 \item{eval}{a numeric value specifying the E-Value cutoff for DIAMOND or BLAST hit detection.}
 

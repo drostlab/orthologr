@@ -1,4 +1,4 @@
-orthologr <img src="man/figures/logo.png" align="right" height="174" width="150" />
+orthologr <img src="man/figures/logo.png" alt="orthologr logo" align="right" height="174" width="150" />
 =========
 
 ## Comparative Genomics with R
