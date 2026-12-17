@@ -6,6 +6,7 @@
 #' @param aligner a character string specifying the sequence aligner. Options are: 
 #' \itemize{
 #' \item \code{aligner = "diamond"} (Default): sequence alignment is performed using DIAMOND2
+#' \item \code{aligner = "mmseqs"}: sequence alignment is performed using MMseqs2.
 #' \item \code{aligner = "blast"}: sequence alignment is performed using BLASTP.
 #' }
 #' The option diamond uses DIAMOND2 which is up to 10 000X folds faster than BLASTP while retaining the sensitivity of BLASTP.
@@ -18,16 +19,16 @@
 #' \code{\link{read.genome}}, \code{\link{read.proteome}} for more details.
 #' @param ortho_detection a character string specifying the orthology inference method that shall be performed to detect orthologous genes. Options are:
 #' \itemize{
-#' \item \code{ortho_detection ="BH"}: DIAMOND or BLAST unidirectional best hit.
-#' \item \code{ortho_detection = "RBH"}: DIAMOND or BLAST reciprocal/bidirectional best hit (Default).
+#' \item \code{ortho_detection ="BH"}: DIAMOND, MMseqs2 or BLAST unidirectional best hit.
+#' \item \code{ortho_detection = "RBH"}: DIAMOND, MMseqs2 or BLAST reciprocal/bidirectional best hit (Default).
 #' \item \code{ortho_detection = "Orthofinder2"}: single copy core orthologs between multiple species proteome comparisons.
 #' }
 #' @param delete_corrupt_cds a logical value indicating whether sequences with corrupt base triplets should be removed from the input \code{file}. This is the case when the length of coding sequences cannot be divided by 3 and thus the coding sequence contains at least one corrupt base triplet. 
 #' @param store_locally a logical value indicating whether or not alignment files shall be stored locally rather than in \code{tempdir()}.
 #' @param cdd.path path to the cdd database folder (specify when using \code{ortho_detection} = \code{"DELTA"}).
-#' @param aligner_params a character string specifying additional parameters that shall be passed to DIAMOND or BLAST. Default is \code{aligner_params} = \code{NULL}. 
-#' @param aligner_path a character string specifying the path to the DIAMOND or BLAST program (in case you don't use the default path).
-#' @param sensitivity_mode specify the level of alignment sensitivity, when using DIAMOND2. The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
+#' @param aligner_params a character string specifying additional parameters that shall be passed to DIAMOND, MMseqs2 or BLAST. Default is \code{aligner_params} = \code{NULL}. 
+#' @param aligner_path a character string specifying the path to the DIAMOND, MMseqs2 or BLAST program (in case you don't use the default path).
+#' @param sensitivity_mode specify the level of alignment sensitivity, when using DIAMOND2 or MMseqs2 (for MMseqs2 only \code{"faster"} (\code{-s 1}), \code{"fast"} (\code{-s 4}), \code{"default"} (\code{-s 5.7}), \code{"sensitive"} (\code{-s 7.5}) or a number between 1 and 9 are available, see \code{\link{mmseqs}}). The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
 #' - sensitivity_mode = "faster" : fastest alignment mode, but least sensitive (default). Designed for finding hits of >70
 #' - sensitivity_mode = "default" : Default mode. Designed for finding hits of >70
 #' - sensitivity_mode = "fast" : fast alignment mode, but least sensitive (default). Designed for finding hits of >70
@@ -244,7 +245,7 @@ dNdS <- function(query_file,
         message("query = '", basename(query_file), "'")
         message("subject = '", basename(subject_file), "'")
         message("aligner = ", "'", basename(aligner), "'")
-        if (aligner == "diamond")
+        if (is.element(aligner, c("diamond", "mmseqs")))
                 message("sensitivity_mode = ", "'", basename(sensitivity_mode), "'")
         message("seq_type = '", seq_type, "'")
         message("e-value: ", eval)
@@ -254,8 +255,8 @@ dNdS <- function(query_file,
         message("\n")
         
         
-        if (!is.element(aligner, c("diamond", "blast")))
-                stop("Please choose a supported aligner: 'diamond' or 'blast'.", call. = FALSE)
+        if (!is.element(aligner, c("diamond", "mmseqs", "blast")))
+                stop("Please choose a supported aligner: 'diamond', 'mmseqs' or 'blast'.", call. = FALSE)
         
         if (!is.element(ortho_detection, c("BH", "RBH")))
                 stop("Please choose a orthology detection method that is supported by this function: 'BH' or 'RBH'.", call. = FALSE)
@@ -308,7 +309,9 @@ dNdS <- function(query_file,
         # dNdS() arguments 'aligner' + 'ortho_detection' onto the single
         # 'ortho_detection' vocabulary used by orthologs().
         orthologs_method <- 
-                if (aligner == "diamond") paste0("DIAMOND_", ortho_detection) else ortho_detection
+                if (aligner == "diamond") paste0("DIAMOND_", ortho_detection)
+                else if (aligner == "mmseqs") paste0("MMSEQS_", ortho_detection)
+                else ortho_detection
         
         message("Starting Orthology Inference ...")
         
@@ -326,6 +329,7 @@ dNdS <- function(query_file,
                         path               = if (is.null(aligner_path)) ortho_path else aligner_path,
                         add_params         = if (aligner == "blast") aligner_params else NULL,
                         diamond_params     = if (aligner == "diamond") aligner_params else NULL,
+                        mmseqs_params      = if (aligner == "mmseqs") aligner_params else NULL,
                         comp_cores         = comp_cores,
                         quiet              = quiet,
                         clean_folders      = FALSE

@@ -4,10 +4,11 @@
 #' closely related subject organism.
 #' @param query_file a character string specifying the path to the CDS file of interest (query organism).
 #' @param subject_file a character string specifying the path to the CDS file of interest (subject organism).
-#' @param aligner a character string specifying the sequence aligner. The options are \code{diamond} and \code{blast}.
+#' @param aligner a character string specifying the sequence aligner. The options are \code{diamond}, \code{mmseqs} and \code{blast}.
 #' The option \code{diamond} uses DIAMOND2 which is up to 10 000X folds faster than BLASTP while retaining the sensitivity of BLASTP.
-#' Thus, the default is \code{aligner} = \code{diamond}.
-#' @param sensitivity_mode specify the level of alignment sensitivity, when using DIAMOND2. The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
+#' The option \code{mmseqs} uses MMseqs2 (see \code{\link{mmseqs}}).
+#' The default is \code{aligner} = \code{diamond}.
+#' @param sensitivity_mode specify the level of alignment sensitivity, when using DIAMOND2 or MMseqs2 (MMseqs2 accepts \code{"faster"}, \code{"fast"}, \code{"default"}, \code{"sensitive"} or a number between 1 and 9, see \code{\link{mmseqs}}). The higher the sensitivity level, the more deep homologs can be found, but at the cost of reduced computational speed.
 #' - sensitivity_mode = "faster" : fastest alignment mode, but least sensitive (default). Designed for finding hits of >70
 #' - sensitivity_mode = "default" : Default mode. Designed for finding hits of >70
 #' - sensitivity_mode = "fast" : fast alignment mode, but least sensitive (default). Designed for finding hits of >70
@@ -33,7 +34,7 @@
 #' \item \code{dnds_est.method ="MYN"} (Modified YN): Zhang, Z., et al. (2006)
 #' }
 #' @param delete_corrupt_cds a logical value indicating whether sequences with corrupt base triplets should be removed from the input \code{file}. This is the case when the length of coding sequences cannot be divided by 3 and thus the coding sequence contains at least one corrupt base triplet.
-#' @param aligner_path a character string specifying the path to the DIAMOND or BLAST program (in case you don't use the default path).
+#' @param aligner_path a character string specifying the path to the DIAMOND, MMseqs2 or BLAST program (in case you don't use the default path).
 #' @param comp_cores a numeric value specifying the number of cores that shall be used to perform
 #'  parallel computations on a multicore machine.
 #' @param dnds.threshold a numeric value specifying the dnds threshold for genes that shall be retained.
@@ -194,8 +195,8 @@ divergence_stratigraphy <- function(query_file,
         if (!is.ortho_detection_method(ortho_detection))
                 stop("Please choose a orthology detection method that is supported by this function.")
         
-        if (!is.element(aligner, c("blast", "diamond")))
-                stop("Please choose an aligner that is supported by this function.")
+        if (!is.element(aligner, c("blast", "diamond", "mmseqs")))
+                stop("Please choose an aligner that is supported by this function: 'diamond', 'mmseqs' or 'blast'.")
         
         message("Proceeding with the aligner: ", aligner)
         
