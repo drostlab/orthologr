@@ -30,7 +30,8 @@
 #' @param progress_bar should a progress bar be shown. Default is \code{progress_bar = TRUE}.
 #' @param sep a file separator that is used to store maps as csv file.
 #' @param path a character string specifying the path to the corresponding orthology inference tool.
-#' For "BH" and "RBH": path to BLAST.
+#' For "BH" and "RBH": path to MMseqs2 or BLAST (depending on \code{aligner}).
+#' @param aligner a character string specifying the aligner: \code{"mmseqs"} (MMseqs2, default) or \code{"blast"} (legacy BLASTN, requires \code{metablastr}). See \code{\link{orthologs_lnc}}.
 #' @param ... additional parameters that shall be passed to  \code{\link{dNdS}}.
 #' @note According to Sarropoulos, I., et al. (2019) orthology detection of lncRNAs was performed by reciprocal BLAST searches. Significant hits with an e-value <= 10-3 were selected having an alignment identity >= 10\% OR a minimum alignment length >= 50 nucleotides. 
 #' @details
@@ -43,7 +44,7 @@
 #' @author Hajk-Georg Drost
 #' @examples
 #' \dontrun{
-#' # example using classic blastn searches
+#' # example using the default aligner MMseqs2 (nucleotide level)
 #' map_generator_lnc(
 #'    query_file      = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
 #'    subjects_folder = system.file('seqs/map_gen_example', package = 'orthologr'),
@@ -90,6 +91,7 @@ map_generator_lnc <- function(query_file,
                           progress_bar     = TRUE,
                           sep              = ";",
                           path             = NULL,
+                          aligner          = "mmseqs",
                           ... ){
         
         if (!fs::file_exists(query_file))
@@ -130,6 +132,7 @@ map_generator_lnc <- function(query_file,
                         comp_cores      = comp_cores,
                         max.target.seqs = max.target.seqs,
                         path            = path,
+                        aligner         = aligner,
                         ...
                 )
                 
