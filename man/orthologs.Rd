@@ -34,7 +34,9 @@ orthologs(
 \item{seq_type}{a character string specifying the sequence type stored in the input file.
 Options are: "cds", "protein", or "dna". In case of "cds", sequences are translated to protein sequences,
 in case of "dna", CDS prediction is performed on the corresponding sequences which are subsequently
-translated to protein sequences. Default is \code{seq_type} = "protein".}
+translated to protein sequences. If \code{search_type = "nucleotide"} (MMseqs2 only), no translation takes place:
+\code{"cds"} and \code{"dna"} sequences (e.g. lncRNAs) are compared directly on the nucleotide level
+(see also \code{\link{orthologs_lnc}}). Default is \code{seq_type} = "protein".}
 
 \item{outgroup_file}{currently unused; reserved for future use.}
 
@@ -182,5 +184,5 @@ orthologs(query_file      = system.file('seqs/ortho_thal_aa.fasta', package = 'o
 \code{\link{diamond_rec}}, \code{\link{diamond_best}}, \code{\link{mmseqs_rec}}, \code{\link{mmseqs_best}}, \code{\link{blast_rec}}, \code{\link{dNdS}}
 }
 \author{
-Hajk-Georg Drost
+Hajk-Georg Drost and Jaruwatana Sodai Lotharukpong
 }

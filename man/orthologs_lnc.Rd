@@ -13,15 +13,20 @@ orthologs_lnc(
   max.target.seqs = 10000,
   output.path = getwd(),
   comp_cores = 1,
-  path = NULL
+  path = NULL,
+  aligner = "mmseqs",
+  sensitivity_mode = "fast",
+  seq_type = "dna",
+  mmseqs_params = NULL,
+  clean_folders = FALSE
 )
 }
 \arguments{
 \item{query_file}{a character string specifying the path to the sequence file of interest (query organism).}
 
-\item{subject_file}{a character string specifying the paths to the sequence files of interest (subject organisms).}
+\item{subject_file}{a character string specifying the path to the sequence file of interest (subject organism).}
 
-\item{task}{nucleotide search task option. Options are:
+\item{task}{nucleotide search task option. Only used when \code{aligner = "blast"}. Options are:
 \itemize{
 \item \code{task = "blastn"} : Standard nucleotide-nucleotide comparisons (default) - Traditional BLASTN requiring an exact match of 11.
 \item \code{task = "blastn-short"} : Optimized nucleotide-nucleotide comparisons for query sequences shorter than 50 nucleotides.
@@ -30,82 +35,88 @@ orthologs_lnc(
 \item \code{task = "rmblastn"}
 }}
 
-\item{eval}{a numeric value specifying the E-Value cutoff for BLAST hit detection.}
+\item{eval}{a numeric value specifying the E-Value cutoff for hit detection.}
 
 \item{ortho_detection}{a character string specifying the orthology inference method that shall be performed
 to detect orthologous genes. Options are:
 \itemize{
-\item \code{ortho_detection = "RBH"} (BLAST reciprocal best hit) (Default)
-\item \code{ortho_detection = "BH"} (BLAST best hit)
-}}
+\item \code{ortho_detection = "RBH"} (reciprocal best hit) (Default)
+\item \code{ortho_detection = "BH"} (best hit)
+}
+The method is carried out by the chosen \code{aligner}.}
 
-\item{max.target.seqs}{a numeric value specifying the number of aligned sequences to keep. Please be aware that max.target.seqs selects best hits based on the database entry and not by the best e-value. 
+\item{max.target.seqs}{a numeric value specifying the number of aligned sequences to keep. In case of BLAST, please be aware that max.target.seqs selects best hits based on the database entry and not by the best e-value.
 See details here: https://academic.oup.com/bioinformatics/advance-article/doi/10.1093/bioinformatics/bty833/5106166 .}
 
-\item{output.path}{path to which output shall be stored.}
+\item{output.path}{currently unused; BLAST output tables are stored in \code{tempdir()}.}
 
 \item{comp_cores}{a numeric value specifying the number of cores to be used for multicore computations.}
 
-\item{path}{a character string specifying the path to the corresponding orthology inference tool.
-For "BH" and "RBH": path to BLAST.}
+\item{path}{a character string specifying the path to the corresponding aligner executable
+(MMseqs2 or BLAST). Default is \code{NULL} (installed MMseqs2 / system \code{PATH}).}
+
+\item{aligner}{a character string specifying the aligner: \code{"mmseqs"} (MMseqs2, default) or
+\code{"blast"} (BLASTN via \code{metablastr}, legacy).}
+
+\item{sensitivity_mode}{a character string or number specifying the MMseqs2 sensitivity
+(see \code{\link{mmseqs}}). Only used when \code{aligner = "mmseqs"}. Default is \code{"fast"}.}
+
+\item{seq_type}{a character string specifying the type of the input sequences. Either \code{"dna"}
+(default; plain nucleotide sequences, e.g. lncRNA transcripts) or \code{"cds"}. Only used when \code{aligner = "mmseqs"}.}
+
+\item{mmseqs_params}{a character string specifying additional parameters passed to MMseqs2.
+Only used when \code{aligner = "mmseqs"}. Default is \code{NULL}.}
+
+\item{clean_folders}{a logical value specifying whether the MMseqs2 working folders shall be removed
+after the search. Only used when \code{aligner = "mmseqs"}. Default is \code{FALSE}.}
 }
 \value{
-A data.table storing the query_ids of orthologous genes in the first column, the subject_ids of orthologous genes
-in the second column and the amino acid sequences in the third column.
+A tibble storing the best (reciprocal) hits: query_ids in the first column, subject_ids in the second column,
+followed by the alignment statistics.
 }
 \description{
-This function takes nucleotide or protein sequences for a set of organisms 
-and performs orthology inference to detect orthologous genes within the given organisms
-based on selected orthology inference programs.
+This function performs pairwise orthology inference of long non-coding RNAs (lncRNAs)
+or any other non-protein-coding nucleotide sequences. Sequences are compared on the nucleotide level
+(no translation to amino acid sequences). By default MMseqs2 is used (see \code{\link{mmseqs_install}}),
+via \code{\link{orthologs}} with \code{search_type = "nucleotide"}. The legacy BLASTN interface
+(using \code{metablastr}) is still available with \code{aligner = "blast"}.
 }
 \details{
-This function takes sequence files of a query organism and a subject organism and performs orthology inference
-using a defined orthology inference method to dectect orthologous genes.
+This function is a thin wrapper around \code{\link{orthologs}} (MMseqs2) that is tailored towards
+non-protein-coding sequences: the search is always performed on the nucleotide level
+(\code{search_type = "nucleotide"}).
 
-The following interfaces are implemented in the \code{orthologs} function:
- 
-BLAST based methods:
-
-\itemize{
-  \item BLAST best hit (BH) 
-  \item BLAST reciprocal best hit (RBH)
-}
+Both aligners return a hit table with (at least) the columns \code{query_id}, \code{subject_id},
+\code{perc_identity}, \code{alig_length} and \code{qcovhsp}, which are used by \code{\link{map_generator_lnc}}.
 }
 \examples{
 \dontrun{
 
-### BLAST Reciprocal Best Hit
-# perform orthology inference using BLAST reciprocal best hit
-# and fasta sequence files storing protein sequences
-orthologs_lnc(query_file      = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
-          subject_file   = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'),
-          ortho_detection = "RBH")
-          
-          
-### BLAST Best Hit
-# perform orthology inference using BLAST best hit
-# and fasta sequence files storing protein sequences
-orthologs_lnc(query_file = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
-          subject_file = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'),
-          ortho_detection = "BH")
+### MMseqs2 Reciprocal Best Hit on nucleotide level (default)
+orthologs_lnc(query_file   = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
+              subject_file = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'))
 
-
-# multicore version          
+### MMseqs2 Best Hit
 orthologs_lnc(query_file      = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
-          subject_file   = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'),
-          ortho_detection = "RBH", 
-          comp_cores      = 2)          
-          
-          
-          
+              subject_file    = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'),
+              ortho_detection = "BH")
+
+### legacy: BLASTN Reciprocal Best Hit (requires metablastr)
+orthologs_lnc(query_file      = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
+              subject_file    = system.file('seqs/ortho_lyra_cds.fasta', package = 'orthologr'),
+              aligner         = "blast",
+              ortho_detection = "RBH",
+              comp_cores      = 2)
 }
 }
 \references{
+Steinegger M and Soeding J (2017). MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nature Biotechnology 35(11), 1026-1028. doi:10.1038/nbt.3988
+
 BLAST: https://blast.ncbi.nlm.nih.gov/blastcgihelp.shtml
 }
 \seealso{
-\code{\link{blast_rec}}, \code{\link{dNdS}}
+\code{\link{orthologs}}, \code{\link{mmseqs_rec}}, \code{\link{mmseqs_best}}, \code{\link{map_generator_lnc}}
 }
 \author{
-Hajk-Georg Drost
+Hajk-Georg Drost and Jaruwatana Sodai Lotharukpong
 }

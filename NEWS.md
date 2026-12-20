@@ -7,10 +7,14 @@
 - `mmseqs_cluster()` clusters protein or nucleotide sequences with `mmseqs easy-cluster` (cascaded) or `mmseqs easy-linclust` (`algorithm = "linclust"`, linear time). Bidirectional coverage (`--cov-mode 0`, `-c 0.8`) is used by default. `mmseqs_cluster_realign()` and `mmseqs_cluster_annotate()` are the MMseqs2 counterparts of `deepclust_realign()` and `deepclust_annotate()`.
 - `orthologs()` is updated so that it supports the methods `"MMSEQS_RBH"` and `"MMSEQS_BH"` and the arguments `search_type` and `mmseqs_params`. `dNdS()` and `divergence_stratigraphy()` accept `aligner = "mmseqs"`.
 - `dNdS()` passes all arguments through `orthologs()` (not `diamond_best()` etc.) in order to streamline the MMseqs2 integration.
+- `orthologs_lnc()` (and `map_generator_lnc()`, which calls it) now uses MMseqs2 as the default aligner (`aligner = "mmseqs"`) and runs on the nucleotide level without translating to amino acids, by calling `orthologs()` with `search_type = "nucleotide"` (`ortho_detection = "BH"` and `"RBH"` map to `"MMSEQS_BH"` and `"MMSEQS_RBH"`). New arguments are `aligner`, `sensitivity_mode`, `seq_type` (`"dna"` or `"cds"`), `mmseqs_params` and `clean_folders`. The previous BLASTN behaviour (via `metablastr`, including the `task` argument) remains available with `aligner = "blast"`; `metablastr` is now only required for this option. Existing calls that relied on the old default now run MMseqs2 and must set `aligner = "blast"` to reproduce BLASTN results. MMseqs2 can be installed with `mmseqs_install()`.
+- `orthologs()` stops early with an informative error if `search_type = "nucleotide"` is combined with `seq_type = "protein"`, and its documentation now describes `seq_type = "dna"` for nucleotide searches.
+- `mmseqs()` (and `mmseqs_best()`, `mmseqs_rec()`) report `n_gaps` (insetead of `NA`). MMseqs2 has no column for the number of gap positions, so it is derived as `alig_length - num_ident_matches - mismatches` (this was verified against the `gaps` column of `diamond()` and against gap counts from the aligned sequences).
 
 ### Miscellaneous
 
 - Unit tests for all MMseqs2 functions and the MMseqs2 methods of `orthologs()`, `dNdS()` and `divergence_stratigraphy()` have been added.
+- Unit tests for `orthologs_lnc()` and `map_generator_lnc()` have been added.
 
 ## `orthologr` version 0.4.3
 

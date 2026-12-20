@@ -99,8 +99,12 @@ Sequences are checked and (for \code{search_type = "protein"}) translated by \co
 the subject sequences are turned into an MMseqs2 database, and \code{mmseqs easy-search} is run.
 
 MMseqs2 does not report all columns that DIAMOND does. To keep the output compatible with
-\code{\link{diamond}}, \code{n_gaps} is \code{NA}, \code{pos_match} is derived from \code{ppos} and
-the alignment length, and \code{qcovhsp} equals \code{qcov} (percentages, 0-100).
+\code{\link{diamond}}, \code{pos_match} is derived from \code{ppos} and the alignment length,
+and \code{qcovhsp} equals \code{qcov} (percentages, 0-100). MMseqs2 has no output column for the total
+number of gap positions (DIAMOND: \code{gaps}), therefore \code{n_gaps} is derived as
+\code{alig_length - num_ident_matches - mismatches}: every alignment column is an identical position,
+a mismatch or a gap position. This is the number of gapped columns (not the number of gaps,
+see \code{gap_openings}), and matches the DIAMOND \code{gaps} column.
 }
 \examples{
 \dontrun{
