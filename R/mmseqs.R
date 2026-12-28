@@ -50,8 +50,12 @@
 #' the subject sequences are turned into an MMseqs2 database, and \code{mmseqs easy-search} is run.
 #'
 #' MMseqs2 does not report all columns that DIAMOND does. To keep the output compatible with
-#' \code{\link{diamond}}, \code{n_gaps} is \code{NA}, \code{pos_match} is derived from \code{ppos} and
-#' the alignment length, and \code{qcovhsp} equals \code{qcov} (percentages, 0-100).
+#' \code{\link{diamond}}, \code{pos_match} is derived from \code{ppos} and the alignment length,
+#' and \code{qcovhsp} equals \code{qcov} (percentages, 0-100). MMseqs2 has no output column for the total
+#' number of gap positions (DIAMOND: \code{gaps}), therefore \code{n_gaps} is derived as
+#' \code{alig_length - num_ident_matches - mismatches}: every alignment column is an identical position,
+#' a mismatch or a gap position. This is the number of gapped columns (not the number of gaps,
+#' see \code{gap_openings}), and matches the DIAMOND \code{gaps} column.
 #' @author Jaruwatana Sodai Lotharukpong
 #' @references
 #' Steinegger, M. and Soeding, J. (2017) "MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets." Nature Biotechnology, 35(11), 1026-1028.
@@ -271,7 +275,7 @@ mmseqs_read_hit_table <- function(file) {
                 alig_length       = as.integer(raw$alig_length),
                 mismatches        = as.integer(raw$mismatches),
                 gap_openings      = as.integer(raw$gap_openings),
-                n_gaps            = NA_integer_,
+                n_gaps            = as.integer(raw$alig_length - raw$num_ident_matches - raw$mismatches),
                 pos_match         = as.integer(round(raw$ppos_fraction * raw$alig_length)),
                 ppos              = as.double(raw$ppos_fraction) * 100,
                 q_start           = as.integer(raw$q_start),

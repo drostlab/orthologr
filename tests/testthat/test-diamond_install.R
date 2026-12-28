@@ -69,14 +69,17 @@ test_that("diamond_path() finds the cached copy or errors", {
 })
 
 # ---------------------------------------------------------------------------
-# Online tests: download the real binary from GitHub. They only run
-# interactively / on a local machine (devtools::test(), devtools::check()),
-# never on CRAN or CI, because they need network access and a supported OS.
+# Online tests: download the real binary from GitHub. They are opt-in: set
+# ORTHOLOGR_TEST_DOWNLOADS=true (e.g. Sys.setenv(ORTHOLOGR_TEST_DOWNLOADS = "true")
+# or in .Renviron) to run them. They never run on CRAN or CI, because they need
+# network access and a supported OS.
 # ---------------------------------------------------------------------------
 
 skip_if_no_download <- function() {
         skip_on_cran()
         skip_on_ci()
+        skip_if_not(identical(Sys.getenv("ORTHOLOGR_TEST_DOWNLOADS"), "true"),
+                    "set ORTHOLOGR_TEST_DOWNLOADS=true to test the real download")
         skip_if_offline("github.com")
         info <- Sys.info()
         supported <- info[["sysname"]] %in% c("Darwin", "Windows") ||

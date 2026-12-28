@@ -20,6 +20,7 @@ map_generator_lnc(
   progress_bar = TRUE,
   sep = ";",
   path = NULL,
+  aligner = "mmseqs",
   ...
 )
 }
@@ -66,7 +67,9 @@ Please be aware that \code{max.target.seqs} selects best hits based on the datab
 \item{sep}{a file separator that is used to store maps as csv file.}
 
 \item{path}{a character string specifying the path to the corresponding orthology inference tool.
-For "BH" and "RBH": path to BLAST.}
+For "BH" and "RBH": path to MMseqs2 or BLAST (depending on \code{aligner}).}
+
+\item{aligner}{a character string specifying the aligner: \code{"mmseqs"} (MMseqs2, default) or \code{"blast"} (legacy BLASTN, requires \code{metablastr}). See \code{\link{orthologs_lnc}}.}
 
 \item{...}{additional parameters that shall be passed to  \code{\link{dNdS}}.}
 }
@@ -84,7 +87,7 @@ According to Sarropoulos, I., et al. (2019) orthology detection of lncRNAs was p
 }
 \examples{
 \dontrun{
-# example using classic blastn searches
+# example using the default aligner MMseqs2 (nucleotide level)
 map_generator_lnc(
    query_file      = system.file('seqs/ortho_thal_cds.fasta', package = 'orthologr'),
    subjects_folder = system.file('seqs/map_gen_example', package = 'orthologr'),

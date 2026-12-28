@@ -210,22 +210,44 @@ library("orthologr", lib.loc = "C:/Program Files/R/R-3.1.1/library")
 
 ## Interfaces implemented in `orthologr`:
 
+### Perform Orthology Inference with R
+
+* `orthologs()`: Main Orthology Inference Function (default method: DIAMOND2 best reciprocal hit)
+
 ### Perform BLAST searches with R  
 
 * `blast()`: Perform a BLAST+ search
 * `blast_best()`: Perform a BLAST+ best hit search
 * `blast_rec()`: Perform a BLAST+ best reciprocal hit (BRH) search
 
+### Perform DIAMOND2 searches with R
+
+* `diamond()`: Perform a DIAMOND2 search
+* `diamond_best()`: Perform a DIAMOND2 best hit search
+* `diamond_rec()`: Perform a DIAMOND2 best reciprocal hit (RBH) search
+* `diamond_install()`: Install the DIAMOND aligner into user cache
+
+### Perform MMseqs2 searches with R
+
+* `mmseqs()`: Perform an MMseqs2 search (`mmseqs easy-search`)
+* `mmseqs_best()`: Perform an MMseqs2 best hit search
+* `mmseqs_rec()`: Perform an MMseqs2 best reciprocal hit (RBH) search
+* `mmseqs_install()`: Install the pre-compiled MMseqs2 binary into user cache
+
+### Perform sequence clustering
+
+* `deepclust()`: Cluster sequences using `diamond deepclust`
+* `deepclust_annotate()`: Run `deepclust()` across one or more sequence files and annotate each cluster member with its source file
+* `deepclust_realign()`: Realign sequences within `deepclust()` clusters using `diamond realign`
+* `mmseqs_cluster()`: Cluster sequences using MMseqs2 (`easy-cluster` or `easy-linclust`)
+* `mmseqs_cluster_annotate()`: Run `mmseqs_cluster()` across one or more sequence files and annotate each cluster member with its source file
+* `mmseqs_cluster_realign()`: Realign cluster members to their representatives using `mmseqs align`
 
 ### Perform Pairwise and Multiple Sequence Alignements with R
 
 * `multi_aln()`: Compute Multiple Sequence Alignments based on the `clustalw`, `t_coffee`, `muscle`, `clustalo`, and `mafft` programs.
 * `pairwise_aln()`: Compute Pairwise Alignments
 * `codon_aln()`: Compute a Codon Alignment
-
-### Perform Orthology Inference with R
-
-* `orthologs()`: Main Orthology Inference Function
 
 ### Perform Population Genomics with R
 

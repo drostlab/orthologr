@@ -9,7 +9,9 @@
 #' @param seq_type a character string specifying the sequence type stored in the input file.
 #' Options are: "cds", "protein", or "dna". In case of "cds", sequences are translated to protein sequences,
 #' in case of "dna", CDS prediction is performed on the corresponding sequences which are subsequently
-#' translated to protein sequences. Default is \code{seq_type} = "protein".
+#' translated to protein sequences. If \code{search_type = "nucleotide"} (MMseqs2 only), no translation takes place:
+#' \code{"cds"} and \code{"dna"} sequences (e.g. lncRNAs) are compared directly on the nucleotide level
+#' (see also \code{\link{orthologs_lnc}}). Default is \code{seq_type} = "protein".
 #' @param format a character string specifying the file format of the sequence file, e.g. "fasta". Default is "fasta".
 #' @param ortho_detection a character string specifying the orthology inference method to use.
 #' Default is \code{ortho_detection} = \code{"DIAMOND_RBH"} (DIAMOND2 reciprocal best hit).
@@ -74,7 +76,7 @@
 #'   \item BLAST best hit (\code{"BH"})
 #' }
 #'
-#' @author Hajk-Georg Drost
+#' @author Hajk-Georg Drost and Jaruwatana Sodai Lotharukpong
 #' @return A data.table storing the query_ids of orthologous genes in the first column, the subject_ids of
 #' orthologous genes in the second column and the amino acid sequences in the third column.
 #' @examples \dontrun{
@@ -169,6 +171,10 @@ orthologs <- function(query_file,
         if (nucleotide_search && !is.element(ortho_detection, c("MMSEQS_RBH", "MMSEQS_BH")))
                 stop("search_type = 'nucleotide' is only available for the MMseqs2 methods ",
                      "('MMSEQS_RBH' and 'MMSEQS_BH').", call. = FALSE)
+
+        if (nucleotide_search && !is.element(seq_type, c("cds", "dna")))
+                stop("search_type = 'nucleotide' requires nucleotide sequences. ",
+                     "Please use seq_type = 'cds' or seq_type = 'dna'.", call. = FALSE)
 
         i <- NULL
 
